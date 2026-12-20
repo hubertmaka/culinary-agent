@@ -140,6 +140,8 @@ Extracts a structured recipe from any supported source.
 }
 ```
 
+Content over the limit for its type (see [`RecipeDataRequestDto`](#recipedatarequestdto)) gets `400 Bad Request` with the field name and the reason in `message`.
+
 ---
 
 ### POST `/api/v1/recipes/stream`
@@ -214,7 +216,7 @@ Sends a message to the cooking assistant and streams the response back as Server
 #### `RecipeDataRequestDto`
 | Field | Type | Constraints | Description |
 |---|---|---|---|
-| `content` | `String` | Required, max 10 000 chars | URL, Base64 image, or plain text |
+| `content` | `String` | Required, max 10 000 chars for `URL` and `TEXT`, max 14 000 000 chars for `IMAGE` (a photo of about 10 MB) | URL, Base64 image, or plain text |
 | `contentType` | `RecipeSource` | Required | Source type |
 | `fileExtension` | `FileExtension` | Required | Image format (relevant for `IMAGE` source) |
 | `language` | `Language` | Required | Output language for the extracted recipe |

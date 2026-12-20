@@ -60,7 +60,10 @@ public class RecipeProcessorController {
      */
     @PostMapping(value = "/extract", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<RecipeSchemaResponseDto> extractRecipe(@Valid @RequestBody RecipeDataRequestDto recipeDataRequestDto) {
-        log.info("Received recipe data for extraction: {}", recipeDataRequestDto);
+        // The content itself is not logged, because it can be a whole Base64 encoded photo.
+        log.info("Received recipe data for extraction: [contentType={}, fileExtension={}, language={}, contentLength={}]",
+                recipeDataRequestDto.contentType(), recipeDataRequestDto.fileExtension(),
+                recipeDataRequestDto.language(), recipeDataRequestDto.content().length());
         RecipeSchemaResponseDto recipeSchema = recipeExtractorService.extract(recipeDataRequestDto);
         return new ResponseEntity<>(recipeSchema, HttpStatus.OK);
     }
