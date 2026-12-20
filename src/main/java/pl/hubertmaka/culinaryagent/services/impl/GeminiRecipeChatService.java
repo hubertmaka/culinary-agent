@@ -17,6 +17,7 @@ import pl.hubertmaka.culinaryagent.exceptions.RecipeChatException;
 import pl.hubertmaka.culinaryagent.mappers.Mapper;
 import pl.hubertmaka.culinaryagent.services.RecipeChatService;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -77,9 +78,12 @@ public class GeminiRecipeChatService implements RecipeChatService {
     private ChatResponse callAgent(RecipeChatRequestDto request) {
         log.info("Calling Gemini recipe chat service...");
         String newInstruction = instruction.replace("{language}", request.language().getName()).replace("{schema}", request.schema().content());
-        request.messages().addFirst(new MessageDto(Role.USER, newInstruction));
+        // Work on a copy: the request may hold an immutable list and must not change for the caller.
+        List<MessageDto> conversation = new ArrayList<>();
+        conversation.add(new MessageDto(Role.USER, newInstruction));
+        conversation.addAll(request.messages());
         return chatClient.prompt()
-            .messages(preprocessConversationHistory(request.messages()))
+            .messages(preprocessConversationHistory(conversation))
             .call()
             .chatResponse();
     }

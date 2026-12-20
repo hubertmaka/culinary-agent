@@ -28,6 +28,7 @@ import pl.hubertmaka.culinaryagent.strategies.impl.TextRecipeInputStrategy;
 import pl.hubertmaka.culinaryagent.strategies.impl.UrlRecipeInputStrategy;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -117,6 +118,7 @@ class GeminiRecipeExtractorServiceTest {
         when(mapper.mapFrom("{\"content\":\"Pasta\"}")).thenReturn(expectedSchema);
 
         when(chatClient.prompt()
+                .user(any(Consumer.class))
                 .messages(any(UserMessage.class))
                 .call()
                 .chatResponse()
@@ -162,6 +164,7 @@ class GeminiRecipeExtractorServiceTest {
         when(mapper.mapFrom("{}")).thenReturn(expectedSchema);
 
         when(chatClient.prompt()
+                .user(any(Consumer.class))
                 .messages(any(UserMessage.class))
                 .call()
                 .chatResponse()
@@ -202,6 +205,7 @@ class GeminiRecipeExtractorServiceTest {
         when(mapper.mapFrom("{}")).thenReturn(expectedSchema);
 
         when(chatClient.prompt()
+                .user(any(Consumer.class))
                 .messages(any(UserMessage.class))
                 .call()
                 .chatResponse()
@@ -241,6 +245,7 @@ class GeminiRecipeExtractorServiceTest {
         when(textRecipeInputStrategy.createMessage(request)).thenReturn(userMessage);
 
         when(chatClient.prompt()
+                .user(any(Consumer.class))
                 .messages(any(UserMessage.class))
                 .call()
                 .chatResponse()
@@ -275,6 +280,7 @@ class GeminiRecipeExtractorServiceTest {
         when(mapper.mapFrom("{}")).thenReturn(null);
 
         when(chatClient.prompt()
+                .user(any(Consumer.class))
                 .messages(any(UserMessage.class))
                 .call()
                 .chatResponse()

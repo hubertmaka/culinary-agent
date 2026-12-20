@@ -7,11 +7,10 @@ import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.client.RestClient;
 import pl.hubertmaka.culinaryagent.domain.dtos.RecipeDataRequestDto;
 import pl.hubertmaka.culinaryagent.domain.enums.Language;
 import pl.hubertmaka.culinaryagent.domain.enums.RecipeSource;
-import reactor.core.publisher.Mono;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -20,7 +19,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class UrlRecipeInputStrategyTest {
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
-    private WebClient webClient;
+    private RestClient restClient;
     @InjectMocks
     private UrlRecipeInputStrategy urlRecipeInputStrategy;
 
@@ -77,7 +76,7 @@ class UrlRecipeInputStrategyTest {
         var recipeData = new RecipeDataRequestDto(url, RecipeSource.URL, null, Language.EN_US);
         var expectedContent = "Delicious Pasta Ingredients: pasta, tomato sauce, cheese";
         var htmlContent = "<html><head><title>Test Recipe</title></head><body><h1>Delicious Pasta</h1><p>Ingredients: pasta, tomato sauce, cheese</p></body></html>";
-        when(webClient.get().uri(anyString()).retrieve().bodyToMono(String.class)).thenReturn(Mono.just(htmlContent));
+        when(restClient.get().uri(anyString()).retrieve().body(String.class)).thenReturn(htmlContent);
 
         // When
         var userMessage = urlRecipeInputStrategy.createMessage(recipeData);
@@ -95,7 +94,7 @@ class UrlRecipeInputStrategyTest {
         var recipeData = new RecipeDataRequestDto(url, RecipeSource.URL, null, Language.EN_US);
         var expectedContent = "";
         var htmlContent = "<html><head><title>Empty Recipe</title></head><body></body></html>";
-        when(webClient.get().uri(url).retrieve().bodyToMono(String.class)).thenReturn(Mono.just(htmlContent));
+        when(restClient.get().uri(url).retrieve().body(String.class)).thenReturn(htmlContent);
 
         // When
         var userMessage = urlRecipeInputStrategy.createMessage(recipeData);
