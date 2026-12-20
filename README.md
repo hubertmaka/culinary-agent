@@ -2,6 +2,13 @@
 
 A Spring Boot AI-powered REST API that extracts structured recipe data from any source (URL, image, plain text) and provides a real-time voice-enabled cooking assistant with text-to-speech output.
 
+**Highlights**
+
+- Structured LLM output: free-form web pages, photos and text become one typed recipe schema
+- Multimodal input handled with the Strategy pattern (URL, image, plain text)
+- Voice answers streamed over Server-Sent Events with ElevenLabs text-to-speech
+- Prompts kept as versioned resource files, configuration and secrets only in environment variables
+
 ---
 
 ## Table of Contents
@@ -20,6 +27,7 @@ A Spring Boot AI-powered REST API that extracts structured recipe data from any 
 - [Running the Application](#running-the-application)
 - [Running with Docker](#running-with-docker)
 - [Running Tests](#running-tests)
+- [Known Limitations](#known-limitations)
 
 ---
 
@@ -78,7 +86,7 @@ Client
 | Runtime | Java 21 |
 | Framework | Spring Boot 3.4.3 |
 | AI Orchestration | Spring AI 1.1.2 |
-| LLM | Google Gemini (`gemini-3-flash-preview` by default) |
+| LLM | Google Gemini (`gemini-2.5-flash-lite` by default) |
 | TTS | ElevenLabs (`eleven_flash_v2_5` by default) |
 | HTML Scraping | Jsoup 1.22.1 |
 | API Docs | SpringDoc OpenAPI 2.8.5 (Swagger UI at `/swagger-ui.html`) |
@@ -127,7 +135,7 @@ Extracts a structured recipe from any supported source.
     "inputTokens": 312,
     "outputTokens": 890,
     "totalTokens": 1202,
-    "model": "gemini-3-flash-preview"
+    "model": "gemini-2.5-flash-lite"
   }
 }
 ```
@@ -266,7 +274,7 @@ All sensitive values are injected via environment variables. Set them before run
 | Environment Variable | Required | Default | Description |
 |---|---|---|---|
 | `GOOGLE_GENAI_API_KEY` | ✅ | — | Google AI Studio API key |
-| `GEMINI_GENAI_MODEL` | ❌ | `gemini-3-flash-preview` | Gemini model identifier |
+| `GEMINI_GENAI_MODEL` | ❌ | `gemini-2.5-flash-lite` | Gemini model identifier |
 | `ELEVENLABS_API_KEY` | ✅ | — | ElevenLabs API key |
 | `ELEVENLABS_TTS_MODEL_ID` | ❌ | `eleven_flash_v2_5` | ElevenLabs TTS model identifier |
 
@@ -307,3 +315,11 @@ docker run -p 8080:8080 \
 ```
 
 Test reports are generated in `target/surefire-reports/`.
+
+---
+
+## Known Limitations
+
+- The API has no authentication or rate limiting, so run it locally or behind a gateway.
+- The `URL` source fetches any address the caller provides. Restrict outbound traffic before exposing the service publicly.
+- The assistant's text answer is generated in full first. Only the audio is streamed in chunks.
