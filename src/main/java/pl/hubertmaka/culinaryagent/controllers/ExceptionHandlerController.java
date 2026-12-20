@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -81,11 +83,15 @@ public class ExceptionHandlerController {
 
     /**
      * Catches any unhandled exception so that the API never leaks an internal
-     * stack trace to the client.
+     * stack trace to the client. Errors raised by Spring itself (e.g. malformed
+     * JSON or an unknown path) are rethrown, so that they keep their 4xx status.
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponseDto> handleGenericException(
-            Exception ex, HttpServletRequest request) {
+            Exception ex, HttpServletRequest request) throws Exception {
+        if (ex instanceof ErrorResponse || ex instanceof HttpMessageNotReadableException) {
+            throw ex;
+        }
         log.error("Unexpected error [path={}]: {}", request.getRequestURI(), ex.getMessage(), ex);
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR,
                 "An unexpected error occurred. Please try again later.", request);

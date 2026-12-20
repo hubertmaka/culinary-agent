@@ -1,5 +1,6 @@
 package pl.hubertmaka.culinaryagent.controllers;
 
+import com.fasterxml.jackson.core.StreamReadConstraints;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,6 +13,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.RequestEntity;
@@ -26,6 +28,7 @@ import pl.hubertmaka.culinaryagent.domain.dtos.RecipeSchemaResponseDto;
 import pl.hubertmaka.culinaryagent.domain.enums.FileExtension;
 import pl.hubertmaka.culinaryagent.domain.enums.Language;
 import pl.hubertmaka.culinaryagent.domain.enums.RecipeSource;
+import pl.hubertmaka.culinaryagent.exceptions.RecipeExtractionException;
 import pl.hubertmaka.culinaryagent.services.RecipeExtractorService;
 
 import java.util.Base64;
@@ -57,6 +60,7 @@ class RecipeExtractValidationTest {
     private static final String EXTRACT_PATH = "/api/v1/recipes/extract";
     private static final int MEGABYTE = 1024 * 1024;
     private static final int MAX_TEXT_LENGTH = 10_000;
+    private static final int MAX_JSON_STRING_LENGTH = StreamReadConstraints.DEFAULT_MAX_STRING_LEN;
 
     @Autowired
     private TestRestTemplate restTemplate;
@@ -156,6 +160,61 @@ class RecipeExtractValidationTest {
         // Then
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals("voice: must not be null", response.getBody().message());
+    }
+
+    @Test
+    @DisplayName("Test if a failed extraction is returned as a JSON error")
+    void whenExtractionFails_thenUnprocessableEntity() {
+        // Given
+        when(recipeExtractorService.extract(any())).thenThrow(new RecipeExtractionException("No recipe found"));
+
+        // When
+        var response = postInvalid(new RecipeDataRequestDto("Hello", RecipeSource.TEXT, null, Language.EN_US));
+
+        // Then
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, response.getStatusCode());
+        assertEquals("No recipe found", response.getBody().message());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{ not json", "{\"content\": \"a\", \"contentType\": \"PDF\", \"language\": \"PL\"}"})
+    @DisplayName("Test if a body that cannot be read is a client error")
+    void whenBodyUnreadable_thenBadRequest(String body) {
+        assertStatus(HttpStatus.BAD_REQUEST, jsonRequest(HttpMethod.POST, EXTRACT_PATH).body(body));
+    }
+
+    @Test
+    @DisplayName("Test if content longer than the JSON parser accepts is a client error")
+    void whenContentOverJsonParserLimit_thenBadRequest() {
+        assertStatus(HttpStatus.BAD_REQUEST,
+                jsonRequest(HttpMethod.POST, EXTRACT_PATH).body(imageRequest("A".repeat(MAX_JSON_STRING_LENGTH + 1))));
+    }
+
+    @Test
+    @DisplayName("Test if an unknown path is reported as not found")
+    void whenPathUnknown_thenNotFound() {
+        assertStatus(HttpStatus.NOT_FOUND, jsonRequest(HttpMethod.GET, "/api/v1/unknown").build());
+    }
+
+    @Test
+    @DisplayName("Test if an unsupported method is reported as not allowed")
+    void whenMethodUnsupported_thenMethodNotAllowed() {
+        assertStatus(HttpStatus.METHOD_NOT_ALLOWED, jsonRequest(HttpMethod.GET, EXTRACT_PATH).build());
+    }
+
+    @Test
+    @DisplayName("Test if an unsupported request format is reported as such")
+    void whenMediaTypeUnsupported_thenUnsupportedMediaType() {
+        assertStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                RequestEntity.post(EXTRACT_PATH).contentType(MediaType.TEXT_PLAIN).body("Boil pasta."));
+    }
+
+    private static RequestEntity.BodyBuilder jsonRequest(HttpMethod method, String path) {
+        return RequestEntity.method(method, path).contentType(MediaType.APPLICATION_JSON);
+    }
+
+    private void assertStatus(HttpStatus expected, RequestEntity<?> request) {
+        assertEquals(expected, restTemplate.exchange(request, String.class).getStatusCode());
     }
 
     private ResponseEntity<String> post(RecipeDataRequestDto request) {
