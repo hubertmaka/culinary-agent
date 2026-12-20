@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Data Transfer Object representing an error response.
@@ -18,7 +18,7 @@ import java.time.LocalDate;
  */
 public record ErrorResponseDto(
     @JsonFormat(pattern = "yyyy-MM-dd:HH:mm:ss")
-    LocalDate timestamp,
+    LocalDateTime timestamp,
     @Min(value = 100, message = "Status code must be a non-negative integer")
     @Max(value = 599, message = "Status code must be less than 600")
     int status,
@@ -47,7 +47,7 @@ public record ErrorResponseDto(
         String message,
         String path
     ) {
-        return new ErrorResponseDto(LocalDate.now(), status, error, message, path);
+        return new ErrorResponseDto(LocalDateTime.now(), status, error, message, path);
     }
 }
 
