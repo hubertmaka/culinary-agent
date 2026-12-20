@@ -2,11 +2,14 @@ package pl.hubertmaka.culinaryagent.controllers;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -29,7 +32,9 @@ import java.util.Base64;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -72,6 +77,22 @@ class RecipeExtractValidationTest {
         // Then
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(recipeExtractorService).extract(request);
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("Test if the photo itself is not written to the log")
+    void whenPhotoAccepted_thenContentNotLogged(CapturedOutput output) {
+        // Given
+        when(recipeExtractorService.extract(any())).thenReturn(extractedRecipe());
+        String photo = photo(1024);
+
+        // When
+        post(imageRequest(photo));
+
+        // Then
+        assertTrue(output.getAll().contains("Received recipe data for extraction"));
+        assertFalse(output.getAll().contains(photo));
     }
 
     @Test
