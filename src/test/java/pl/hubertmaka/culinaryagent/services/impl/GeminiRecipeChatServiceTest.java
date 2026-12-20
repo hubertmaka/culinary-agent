@@ -26,7 +26,6 @@ import pl.hubertmaka.culinaryagent.exceptions.RecipeChatException;
 import pl.hubertmaka.culinaryagent.mappers.Mapper;
 
 import java.util.List;
-import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,10 +80,9 @@ class GeminiRecipeChatServiceTest {
         when(chatResponse.getResult()).thenReturn(generation);
         when(chatResponse.getMetadata()).thenReturn(metadata);
 
-        when(mapper.mapFrom(messageDto)).thenReturn(new UserMessage("What can I cook with tomatoes?"));
+        when(mapper.mapFrom(any(MessageDto.class))).thenReturn(new UserMessage("What can I cook with tomatoes?"));
 
         when(chatClient.prompt()
-                .user(any(Consumer.class))
                 .messages(anyList())
                 .call()
                 .chatResponse()
@@ -133,7 +131,6 @@ class GeminiRecipeChatServiceTest {
         when(mapper.mapFrom(any(MessageDto.class))).thenReturn(new UserMessage("mapped message"));
 
         when(chatClient.prompt()
-                .user(any(Consumer.class))
                 .messages(anyList())
                 .call()
                 .chatResponse()
@@ -143,7 +140,9 @@ class GeminiRecipeChatServiceTest {
         geminiRecipeChatService.chat(request);
 
         // Then
-        verify(mapper, times(2)).mapFrom(any(MessageDto.class));
+        // The instruction message is mapped together with the two history messages.
+        verify(mapper, times(3)).mapFrom(any(MessageDto.class));
+        assertEquals(List.of(userMessageDto, assistantMessageDto), request.messages());
     }
 
     @Test
@@ -172,7 +171,6 @@ class GeminiRecipeChatServiceTest {
         when(chatResponse.getMetadata()).thenReturn(metadata);
 
         when(chatClient.prompt()
-                .user(any(Consumer.class))
                 .messages(anyList())
                 .call()
                 .chatResponse()
@@ -184,7 +182,8 @@ class GeminiRecipeChatServiceTest {
         // Then
         assertNotNull(result);
         assertEquals("A simple salad recipe.", result.content());
-        verify(mapper, never()).mapFrom(any(MessageDto.class));
+        // Only the instruction message is mapped.
+        verify(mapper, times(1)).mapFrom(any(MessageDto.class));
     }
 
     @Test
@@ -195,7 +194,6 @@ class GeminiRecipeChatServiceTest {
         var request = new RecipeChatRequestDto(schema, List.of(), Voice.VOICE_WOMAN, Language.EN_US);
 
         when(chatClient.prompt()
-                .user(any(Consumer.class))
                 .messages(anyList())
                 .call()
                 .chatResponse()

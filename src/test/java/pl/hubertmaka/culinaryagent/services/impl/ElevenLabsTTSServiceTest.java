@@ -61,7 +61,9 @@ class ElevenLabsTTSServiceTest {
         // Given
         String text = "Hello, this is a test.";
         Voice voice = Voice.VOICE_WOMAN;
+        byte[] audio = {1, 2, 3};
         Speech speech = mock(Speech.class);
+        when(speech.getOutput()).thenReturn(audio);
         TextToSpeechResponse response = new TextToSpeechResponse(List.of(speech));
 
         when(textToSpeechModel.stream(any(TextToSpeechPrompt.class))).thenReturn(Flux.just(response));
@@ -73,7 +75,7 @@ class ElevenLabsTTSServiceTest {
         assertNotNull(result);
         StepVerifier.create(result)
             .assertNext(chunk -> {
-                assertEquals(speech, chunk.audioChunk());
+                assertArrayEquals(audio, chunk.audioChunk());
                 assertNull(chunk.agentResponse());
             })
             .verifyComplete();
@@ -121,8 +123,12 @@ class ElevenLabsTTSServiceTest {
         // Given
         String text = "Multi-chunk test.";
         Voice voice = Voice.VOICE_WOMAN;
+        byte[] audio1 = {1};
         Speech speech1 = mock(Speech.class);
+        when(speech1.getOutput()).thenReturn(audio1);
+        byte[] audio2 = {2};
         Speech speech2 = mock(Speech.class);
+        when(speech2.getOutput()).thenReturn(audio2);
         TextToSpeechResponse response1 = new TextToSpeechResponse(List.of(speech1));
         TextToSpeechResponse response2 = new TextToSpeechResponse(List.of(speech2));
 
@@ -134,11 +140,11 @@ class ElevenLabsTTSServiceTest {
         // Then
         StepVerifier.create(result)
             .assertNext(chunk -> {
-                assertEquals(speech1, chunk.audioChunk());
+                assertArrayEquals(audio1, chunk.audioChunk());
                 assertNull(chunk.agentResponse());
             })
             .assertNext(chunk -> {
-                assertEquals(speech2, chunk.audioChunk());
+                assertArrayEquals(audio2, chunk.audioChunk());
                 assertNull(chunk.agentResponse());
             })
             .verifyComplete();
